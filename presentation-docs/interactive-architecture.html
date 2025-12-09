@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Gateway - Interactive Architecture</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .content {
+            display: flex;
+            height: calc(100vh - 200px);
+        }
+        
+        .diagram-section {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            border-right: 2px solid #e0e0e0;
+        }
+        
+        .code-section {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            background: #f8f9fa;
+        }
+        
+        .node {
+            background: white;
+            border: 3px solid #667eea;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px auto;
+            max-width: 400px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .node:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 15px rgba(102, 126, 234, 0.3);
+            border-color: #764ba2;
+        }
+        
+        .node.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            transform: scale(1.05);
+        }
+        
+        .node-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        
+        .node-desc {
+            font-size: 0.95em;
+            opacity: 0.8;
+        }
+        
+        .arrow {
+            text-align: center;
+            font-size: 2em;
+            color: #667eea;
+            margin: 10px 0;
+        }
+        
+        .code-block {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+        
+        .code-block.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .code-title {
+            font-size: 1.8em;
+            color: #667eea;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+        
+        .code-subtitle {
+            font-size: 1.2em;
+            color: #764ba2;
+            margin: 20px 0 10px 0;
+            font-weight: 600;
+        }
+        
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 15px 0;
+            font-size: 0.9em;
+            line-height: 1.5;
+        }
+        
+        .explanation {
+            background: #e3f2fd;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+        }
+        
+        .keyword { color: #ff79c6; }
+        .string { color: #50fa7b; }
+        .comment { color: #6272a4; font-style: italic; }
+        .function { color: #8be9fd; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛡️ Security Gateway Architecture</h1>
+            <p class="subtitle">Click on any component to see its code implementation</p>
+        </div>
+        
+        <div class="content">
+            <div class="diagram-section">
+                <div class="node" onclick="showCode('gateway')">
+                    <div class="node-title">1️⃣ Gateway Filter</div>
+                    <div class="node-desc">Entry point for all requests</div>
+                </div>
+                
+                <div class="arrow">↓</div>
+                
+                <div class="node" onclick="showCode('clientid')">
+                    <div class="node-title">2️⃣ Client ID Extraction</div>
+                    <div class="node-desc">Identify who's making the request</div>
+                </div>
+                
+                <div class="arrow">↓</div>
+                
+                <div class="node" onclick="showCode('blocklist')">
+                    <div class="node-title">3️⃣ Blocklist Check</div>
+                    <div class="node-desc">Fast path - is client already blocked?</div>
+                </div>
+                
+                <div class="arrow">↓</div>
+                
+                <div class="node" onclick="showCode('detectors')">
+                    <div class="node-title">4️⃣ Detection Orchestrator</div>
+                    <div class="node-desc">Run all security detectors in parallel</div>
+                </div>
+                
+                <div class="arrow">↓</div>
+                
+                <div class="node" onclick="showCode('ratelimit')">
+                    <div class="node-title">5️⃣ Rate Limit Detector</div>
+                    <div class="node-desc">Detect too many requests</div>
+                </div>
+                
+                <div class="arrow">↓</div>
+                
+                <div class="node" onclick="showCode('scoring')">
+                    <div class="node-title">6️⃣ Threat Scoring</div>
+                    <div class="node-desc">Calculate risk score (0-100)</div>
+                </div>
+                
+                <div class="arrow">↓</div>
+                
+                <div class="node" onclick="showCode('decision')">
+                    <div class="node-title">7️⃣ Decision Engine</div>
+                    <div class="node-desc">ALLOW / WARN / BLOCK</div>
+                </div>
+                
+                <div class="arrow">↓</div>
+                
+                <div class="node" onclick="showCode('block')">
+                    <div class="node-title">8️⃣ Block Client</div>
+                    <div class="node-desc">Add to Redis blocklist with TTL</div>
+                </div>
+                
+                <div class="arrow">↓</div>
+                
+                <div class="node" onclick="showCode('events')">
+                    <div class="node-title">9️⃣ Event Publishing</div>
+                    <div class="node-desc">Async publish to RabbitMQ</div>
+                </div>
+                
+                <div class="arrow">↓</div>
+                
+                <div class="node" onclick="showCode('analytics')">
+                    <div class="node-title">🔟 Analytics Consumer</div>
+                    <div class="node-desc">Process events & detect anomalies</div>
+                </div>
+            </div>
+            
+            <div class="code-section">
+                <!-- Gateway Filter -->
+                <div id="gateway" class="code-block active">
+                    <div class="code-title">1️⃣ Gateway Filter - Entry Point</div>
+                    
+                    <div class="code-subtitle">Pseudo Code:</div>
+                    <pre>FUNCTION handleIncomingRequest(request, response):
+    clientId = extractClientIdentifier(request)
+    
+    IF clientId is in blocklist THEN
+        RETURN "403 Forbidden"
+    END IF
+    
+    detectionResults = runAllDetectors(request, clientId)
+    threatScore = calculateThreatScore(clientId, detectionResults)
+    decision = makeDecision(threatScore)
+    
+    IF decision is "BLOCK" THEN
+        addToBlocklist(clientId, threatScore)
+        RETURN "403 Forbidden"
+    ELSE
+        allowRequestToContinue()
+    END IF
+END FUNCTION</pre>
+                    
+                    <div class="code-subtitle">Java Code:</div>
+                    <pre><span class="comment">// SecurityGatewayFilter.java</span>
+<span class="keyword">protected void</span> <span class="function">doFilterInternal</span>(HttpServletRequest request, 
+                               HttpServletResponse response, 
+                               FilterChain filterChain) {
+    String clientId = clientIdExtractor.extractClientId(request);
+    
+    <span class="keyword">if</span> (blocklistService.isBlocked(clientId)) {
+        handleBlockedRequest(request, response, clientId);
+        <span class="keyword">return</span>;
+    }
+    
+    List&lt;DetectionResult&gt; results = detectionOrchestrator.executeDetectors(context);
+    ThreatScore threatScore = threatScoringService.calculateScore(clientId, results);
+    Decision decision = decisionEngine.makeDecision(context, threatScore);
+    
+    <span class="keyword">if</span> (decision.getType() == BLOCK) {
+        handleBlockedRequest(request, response, clientId);
+        <span class="keyword">return</span>;
+    }
+    
+    filterChain.doFilter(request, response);
+}</pre>
+                    
+                    <div class="explanation">
+                        <strong>Why This Matters:</strong> Every request goes through this filter. Fast blocklist check prevents wasting resources on known attackers.
+                    </div>
+                </div>
+
+                <!-- Client ID Extraction -->
+                <div id="clientid" class="code-block">
+                    <div class="code-title">2️⃣ Client ID Extraction</div>
+                    
+                    <div class="code-subtitle">Pseudo Code:</div>
+                    <pre>FUNCTION extractClientIdentifier(request):
+    IF request has valid JWT token THEN
+        RETURN username from JWT
+    ELSE IF request has API key header THEN
+        RETURN "apikey:" + API key value
+    ELSE IF request has X-Forwarded-For header THEN
+        RETURN "ip:" + original IP address
+    ELSE
+        RETURN "ip:" + request IP address
+    END IF
+END FUNCTION</pre>
+                    
+                    <div class="code-subtitle">Java Code:</div>
+                    <pre><span class="comment">// ClientIdExtractorImpl.java</span>
+<span class="keyword">public</span> String <span class="function">extractClientId</span>(HttpServletRequest request) {
+    String clientId = extractFromJWT(request);
+    <span class="keyword">if</span> (clientId != <span class="keyword">null</span>) <span class="keyword">return</span> clientId;
+    
+    clientId = extractFromApiKey(request);
+    <span class="keyword">if</span> (clientId != <span class="keyword">null</span>) <span class="keyword">return</span> clientId;
+    
+    clientId = extractFromForwardedFor(request);
+    <span class="keyword">if</span> (clientId != <span class="keyword">null</span>) <span class="keyword">return</span> clientId;
+    
+    String remoteAddr = request.getRemoteAddr();
+    <span class="keyword">return</span> <span class="string">"ip:"</span> + remoteAddr;
+}</pre>
+                    
+                    <div class="explanation">
+                        <strong>Priority:</strong> JWT → API Key → X-Forwarded-For → IP Address
+                    </div>
+                </div>

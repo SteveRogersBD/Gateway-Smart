@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Security Gateway - Complete Interactive Architecture</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; }
+        .container { max-width: 1600px; margin: 0 auto; background: white; border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); overflow: hidden; }
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; text-align: center; }
+        h1 { font-size: 2.5em; margin-bottom: 10px; }
+        .subtitle { font-size: 1.2em; opacity: 0.9; }
+        .content { display: flex; height: calc(100vh - 200px); }
+        .diagram-section { flex: 1.2; padding: 30px; overflow-y: auto; border-right: 2px solid #e0e0e0; background: #fafafa; }
+        .code-section { flex: 1; padding: 30px; overflow-y: auto; background: #f8f9fa; }
+        
+        .flow-container { display: flex; flex-direction: column; align-items: center; }
+        .node { background: white; border: 3px solid #667eea; border-radius: 12px; padding: 15px 20px; margin: 15px auto; max-width: 500px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .node:hover { transform: translateY(-3px); box-shadow: 0 8px 15px rgba(102, 126, 234, 0.3); border-color: #764ba2; }
+        .node.active { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; transform: scale(1.03); }
+        .node-title { font-size: 1.2em; font-weight: bold; margin-bottom: 5px; }
+        .node-desc { font-size: 0.9em; opacity: 0.8; }
+        
+        .detector-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin: 20px 0; max-width: 900px; }
+        .detector-node { background: white; border: 2px solid #50fa7b; border-radius: 8px; padding: 12px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 2px 4px rgba(0,0,0,0.1); text-align: center; }
+        .detector-node:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(80, 250, 123, 0.3); }
+        .detector-node.active { background: #50fa7b; color: #2d2d2d; }
+        
+        .decision-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin: 20px 0; max-width: 700px; }
+        .decision-node { padding: 15px; border-radius: 8px; cursor: pointer; transition: all 0.3s ease; text-align: center; font-weight: bold; }
+        .decision-block { background: #ffcdd2; border: 2px solid #f44336; }
+        .decision-warn { background: #fff9c4; border: 2px solid #ffc107; }
+        .decision-allow { background: #c8e6c9; border: 2px solid #4caf50; }
+        .decision-node:hover { transform: scale(1.05); }
+        .decision-node.active { box-shadow: 0 0 20px rgba(0,0,0,0.3); }
+        
+        .arrow { text-align: center; font-size: 2em; color: #667eea; margin: 10px 0; }
+        .arrow-split { display: flex; justify-content: center; gap: 50px; font-size: 2em; color: #667eea; margin: 10px 0; }
+        
+        .code-block { display: none; animation: fadeIn 0.5s; }
+        .code-block.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .code-title { font-size: 1.8em; color: #667eea; margin-bottom: 20px; font-weight: bold; }
+        .code-subtitle { font-size: 1.2em; color: #764ba2; margin: 20px 0 10px 0; font-weight: 600; }
+        pre { background: #2d2d2d; color: #f8f8f2; padding: 20px; border-radius: 8px; overflow-x: auto; margin: 15px 0; font-size: 0.85em; line-height: 1.5; }
+        .explanation { background: #e3f2fd; border-left: 4px solid #667eea; padding: 15px; margin: 15px 0; border-radius: 4px; }
+        .badge { display: inline-block; background: #667eea; color: white; padding: 3px 8px; border-radius: 4px; font-size: 0.8em; margin-left: 5px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛡️ Security Gateway - Complete Architecture</h1>
+            <p class="subtitle">Click on any component to see its implementation</p>
+        </div>
+        
+        <div class="content">
+            <div class="diagram-section">
+                <div class="flow-container">
+                    <!-- Entry Point -->
+                    <div class="node" onclick="showCode('request')">
+                        <div class="node-title">📥 Incoming API Request</div>
+                        <div class="node-desc">GET /api/users</div>
+                    </div>
+                    
+                    <div class="arrow">↓</div>
+                    
+                    <div class="node" onclick="showCode('gateway')">
+                        <div class="node-title">1️⃣ SecurityGatewayFilter <span class="badge">@Order(1)</span></div>
+                        <div class="node-desc">Entry point - intercepts all requests</div>
+                    </div>
+                    
+                    <div class="arrow">↓</div>
+                    
+                    <div class="node" onclick="showCode('clientid')">
+                        <div class="node-title">2️⃣ ClientIdExtractor</div>
+                        <div class="node-desc">Extract IP / User-Agent / JWT</div>
+                    </div>
+                    
+                    <div class="arrow">↓</div>
+                    
+                    <div class="node" onclick="showCode('blocklist')">
+                        <div class="node-title">3️⃣ BlocklistService <span class="badge">Redis</span></div>
+                        <div class="node-desc">Fast path - check if already blocked</div>
+                    </div>
+                    
+                    <div class="arrow-split">
+                        <span>↙ Blocked</span>
+                        <span>↘ Not Blocked</span>
+                    </div>
+                    
+                    <div class="node" onclick="showCode('orchestrator')">
+                        <div class="node-title">4️⃣ DetectionOrchestrator <span class="badge">Parallel</span></div>
+                        <div class="node-desc">Run 7 detectors simultaneously</div>
+                    </div>
+                    
+                    <div class="arrow">↓</div>
+                    
+                    <!-- Detectors Grid -->
+                    <div class="detector-grid">
+                        <div class="detector-node" onclick="showCode('ratelimit')">
+                            <div>⚡ Rate Limit</div>
+                            <small>Redis Counters</small>
+                        </div>
+                        <div class="detector-node" onclick="showCode('honeypot')">
+                            <div>🍯 Honeypot</div>
+                            <small>Trap Endpoints</small>
+                        </div>
+                        <div class="detector-node" onclick="showCode('failedlogin')">
+                            <div>🔐 Failed Login</div>
+                            <small>Auth Attempts</small>
+                        </div>
+                        <div class="detector-node" onclick="showCode('scan')">
+                            <div>🔍 Endpoint Scan</div>
+                            <small>Vuln Detection</small>
+                        </div>
+                        <div class="detector-node" onclick="showCode('spam')">
+                            <div>📧 Spam</div>
+                            <small>POST/DELETE</small>
+                        </div>
+                        <div class="detector-node" onclick="showCode('errorrate')">
+                            <div>❌ Error Rate</div>
+                            <small>4xx/5xx Errors</small>
+                        </div>
+                        <div class="detector-node" onclick="showCode('anomaly')">
+                            <div>📊 Anomaly</div>
+                            <small>Pattern Analysis</small>
+                        </div>
+                    </div>
+                    
+                    <div class="arrow">↓</div>
+                    
+                    <div class="node" onclick="showCode('scoring')">
+                        <div class="node-title">5️⃣ ThreatScoringService</div>
+                        <div class="node-desc">Weighted penalties + Exponential decay</div>
+                    </div>
+                    
+                    <div class="arrow">↓</div>
+                    
+                    <div class="node" onclick="showCode('decision')">
+                        <div class="node-title">6️⃣ DecisionEngine</div>
+                        <div class="node-desc">Score ≥80: BLOCK | ≥60: WARN | <60: ALLOW</div>
+                    </div>
+                    
+                    <div class="arrow">↓</div>
+                    
+                    <!-- Decision Grid -->
+                    <div class="decision-grid">
+                        <div class="decision-node decision-block" onclick="showCode('block')">
+                            🚫 BLOCK<br>
+                            <small>Add to Blocklist<br>Return 403</small>
+                        </div>
+                        <div class="decision-node decision-warn" onclick="showCode('warn')">
+                            ⚠️ WARN<br>
+                            <small>Add Headers<br>Continue</small>
+                        </div>
+                        <div class="decision-node decision-allow" onclick="showCode('allow')">
+                            ✅ ALLOW<br>
+                            <small>Forward Request</small>
+                        </div>
+                    </div>
+                    
+                    <div class="arrow">↓</div>
+                    
+                    <div class="node" onclick="showCode('events')">
+                        <div class="node-title">7️⃣ EventPublisher <span class="badge">@Async</span></div>
+                        <div class="node-desc">Non-blocking RabbitMQ publishing</div>
+                    </div>
+                    
+                    <div class="arrow">↓</div>
+                    
+                    <div class="node" onclick="showCode('rabbitmq')">
+                        <div class="node-title">8️⃣ RabbitMQ</div>
+                        <div class="node-desc">Exchange: security | Queue: security.events</div>
+                    </div>
+                    
+                    <div class="arrow">↓</div>
+                    
+                    <div class="node" onclick="showCode('consumer')">
+                        <div class="node-title">9️⃣ EventListener (Analytics Consumer)</div>
+                        <div class="node-desc">Batch processing + Duplicate check</div>
+                    </div>
+                    
+                    <div class="arrow">↓</div>
+                    
+                    <div class="node" onclick="showCode('database')">
+                        <div class="node-title">🔟 PostgreSQL</div>
+                        <div class="node-desc">security_events table - Historical analysis</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="code-section" id="codeSection">
+                <div class="code-title">👈 Click on any component to see its code</div>
+                <div class="explanation">
+                    <strong>💡 Tip:</strong> Start from the top and click through each component to understand the complete flow!
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+    <script>
+        const codeData = {
+            request: {
+                title: '📥 Incoming API Request',
+                pseudo: `// Every HTTP request enters here
+REQUEST arrives at gateway
+    Method: GET, POST, DELETE, etc.
+    Path: /api/users, /admin, etc.
+    Headers: Authorization, User-Agent, etc.
+    
+FORWARD to SecurityGatewayFilter`,
+                java: `// Example incoming request
+GET /api/users HTTP/1.1
+Host: localhost:8080
+User-Agent: Mozilla/5.0...
+Authorization: Bearer eyJhbGc...
+X-Forwarded-For: 192.168.1.100`,
+                explanation: 'All API requests enter through the gateway. The SecurityGatewayFilter intercepts them before they reach your application.'
+            },
+            
+            gateway: {
+                title: '1️⃣ SecurityGatewayFilter - Entry Point',
+                pseudo: `FUNCTION doFilterInternal(request, response):
+    clientId = extractClientId(request)
+    
+    IF isBlocked(clientId) THEN
+        RETURN 403 Forbidden
+    END IF
+    
+    results = runAllDetectors(request, clientId)
+    score = calculateThreatScore(clientId, results)
+    decision = makeDecision(score)
+    
+    IF decision == BLOCK THEN
+        addToBlocklist(clientId, score)
+        RETURN 403 Forbidden
+    END IF
+    
+    continueFilterChain(request, response)
+END FUNCTION`,
+                java: `// SecurityGatewayFilter.java
+@Component
+@Order(1)
+public class SecurityGatewayFilter extends OncePerRequestFilter {
+    
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, 
+                                   HttpServletResponse response, 
+                                   FilterChain filterChain) {
+        String clientId = clientIdExtractor.extractClientId(request);
+        
+        if (blocklistService.isBlocked(clientId)) {
+            handleBlockedRequest(request, response, clientId);
+            return;
+        }
+        
+        List<DetectionResult> results = detectionOrchestrator.executeDetectors(context);
+        ThreatScore score = threatScoringService.calculateScore(clientId, results);
+        Decision decision = decisionEngine.makeDecision(context, score);
+        
+        if (decision.getType() == BLOCK) {
+            handleBlockedRequest(request, response, clientId);
+            return;
+        }
+        
+        filterChain.doFilter(request, response);
+    }
+}`,
+                explanation: '@Order(1) ensures this filter runs first. Every request goes through this filter before reaching your controllers.'
+            },
+
+            
+            clientid: {
+                title: '2️⃣ ClientIdExtractor',
+                pseudo: `FUNCTION extractClientId(request):
+    // Priority order for identification
+    
+    IF request has valid JWT token THEN
+        RETURN username from JWT
+    ELSE IF request has API key header THEN
+        RETURN "apikey:" + API key
+    ELSE IF request has X-Forwarded-For header THEN
+        RETURN "ip:" + original IP
+    ELSE
+        RETURN "ip:" + remote address
+    END IF
+END FUNCTION`,
+                java: `// ClientIdExtractorImpl.java
+@Service
+public class ClientIdExtractorImpl implements ClientIdExtractor {
+    
+    @Override
+    public String extractClientId(HttpServletRequest request) {
+        // 1. Try JWT subject
+        String clientId = extractFromJWT(request);
+        if (clientId != null) return clientId;
+        
+        // 2. Try API key
+        clientId = extractFromApiKey(request);
+        if (clientId != null) return clientId;
+        
+        // 3. Try X-Forwarded-For
+        clientId = extractFromForwardedFor(request);
+        if (clientId != null) return clientId;
+        
+        // 4. Use remote address
+        String remoteAddr = request.getRemoteAddr();
+        return "ip:" + remoteAddr;
+    }
+}`,
+                explanation: 'Priority: JWT → API Key → X-Forwarded-For → IP. Different clients need different identification methods.'
+            },
+            
+            blocklist: {
+                title: '3️⃣ BlocklistService (Redis Check)',
+                pseudo: `FUNCTION isBlocked(clientId):
+    currentTime = getCurrentTimestamp()
+    escapedClientId = replace ":" with "_" in clientId
+    
+    allBlockedClients = redis.zrangeByScore("blocklist", 0, MAX)
+    
+    FOR EACH entry IN allBlockedClients DO
+        IF entry.clientId == escapedClientId THEN
+            IF entry.expirationTime > currentTime THEN
+                RETURN true  // Still blocked
+            ELSE
+                redis.remove(entry)  // Expired
+            END IF
+        END IF
+    END FOR
+    
+    RETURN false  // Not blocked
+END FUNCTION`,
+                java: `// BlocklistServiceImpl.java
+@Service
+public class BlocklistServiceImpl implements BlocklistService {
+    
+    private static final String BLOCKLIST_KEY = "blocklist";
+    
+    @Override
+    public boolean isBlocked(String clientId) {
+        long currentTime = Instant.now().getEpochSecond();
+        String escapedClientId = clientId.replace(":", "_");
+        
+        Set<String> allMembers = redisService.zrangeByScore(
+            BLOCKLIST_KEY, 0, Double.MAX_VALUE
+        );
+        
+        for (String member : allMembers) {
+            String memberClientId = extractClientId(member);
+            if (escapedClientId.equals(memberClientId)) {
+                Double expirationTime = redisService.zscore(BLOCKLIST_KEY, member);
+                if (expirationTime != null && expirationTime > currentTime) {
+                    return true; // Still blocked
+                }
+            }
+        }
+        return false;
+    }
+}`,
+                explanation: 'Redis Sorted Set provides O(log N) lookup. Score = expiration timestamp for automatic TTL. Fast path prevents wasting resources on known attackers.'
+            },
+
+            
+            orchestrator: {
+                title: '4️⃣ DetectionOrchestrator (Parallel Execution)',
+                pseudo: `FUNCTION executeDetectors(context):
+    results = empty list
+    detectors = [RateLimit, Honeypot, FailedLogin, 
+                 EndpointScan, Spam, ErrorRate, Anomaly]
+    
+    // Run all detectors in parallel
+    FOR EACH detector IN detectors DO
+        IF detector.isEnabled() THEN
+            result = detector.detect(context)  // Parallel
+            ADD result to results
+        END IF
+    END FOR
+    
+    RETURN results
+END FUNCTION`,
+                java: `// DetectionOrchestrator.java
+@Service
+public class DetectionOrchestrator {
+    
+    private final List<Detector> detectors;
+    
+    public List<DetectionResult> executeDetectors(SecurityContext context) {
+        List<DetectionResult> results = new ArrayList<>();
+        
+        for (Detector detector : detectors) {
+            if (detector.isEnabled()) {
+                try {
+                    DetectionResult result = detector.detect(context);
+                    results.add(result);
+                } catch (Exception e) {
+                    // Fail-open: continue even if detector fails
+                    logger.error("Detector failed: {}", detector.getName(), e);
+                }
+            }
+        }
+        
+        return results;
+    }
+}`,
+                explanation: 'Runs 7 detectors simultaneously. Each detector is independent. Fail-open design: if one detector fails, others continue.'
+            },
+            
+            ratelimit: {
+                title: '⚡ Rate Limit Detector',
+                pseudo: `FUNCTION detectRateLimit(clientId):
+    key = "ratelimit:global:" + clientId
+    
+    count = redis.increment(key, 1)
+    redis.expire(key, 60 seconds)
+    
+    IF count > 100 THEN
+        RETURN detected(severity=60, "Rate limit exceeded")
+    ELSE
+        RETURN not_detected()
+    END IF
+END FUNCTION
+
+Example:
+    Request 1-100: count++, ALLOW
+    Request 101: count=101 > 100 → DETECT!`,
+                java: `// RateLimitDetector.java
+@Component
+public class RateLimitDetector implements Detector {
+    
+    @Override
+    public DetectionResult detect(SecurityContext context) {
+        String clientId = context.getClientId();
+        String key = "ratelimit:global:" + clientId;
+        
+        long count = redisService.increment(key, 1);
+        redisService.expire(key, windowSeconds); // 60 seconds
+        
+        if (count > limit) { // limit = 100
+            return DetectionResult.detected(
+                60, // severity
+                "Rate limit exceeded: " + count + " requests"
+            );
+        }
+        
+        return DetectionResult.notDetected();
+    }
+}`,
+                explanation: 'Prevents DDoS attacks. Sliding window using Redis TTL. Example: 150 requests/minute → severity 60.'
+            },
+
+            
+            honeypot: {
+                title: '🍯 Honeypot Detector',
+                pseudo: `FUNCTION detectHoneypot(requestPath):
+    honeypotPaths = ["/admin", "/wp-admin", "/.env", 
+                     "/config", "/backup"]
+    
+    FOR EACH trapPath IN honeypotPaths DO
+        IF requestPath contains trapPath THEN
+            RETURN detected(severity=100, "Honeypot accessed")
+        END IF
+    END FOR
+    
+    RETURN not_detected()
+END FUNCTION`,
+                java: `// HoneypotDetector.java
+@Component
+public class HoneypotDetector implements Detector {
+    
+    private final List<String> honeypotPaths;
+    
+    @Override
+    public DetectionResult detect(SecurityContext context) {
+        String requestPath = context.getRequest().getRequestURI();
+        
+        for (String trapPath : honeypotPaths) {
+            if (requestPath.contains(trapPath)) {
+                return DetectionResult.detected(
+                    100, // Maximum severity!
+                    "Honeypot path accessed: " + trapPath
+                );
+            }
+        }
+        
+        return DetectionResult.notDetected();
+    }
+}`,
+                explanation: 'Trap endpoints that legitimate users never access. Accessing /admin or /.env = instant high threat score (100).'
+            },
+            
+            failedlogin: {
+                title: '🔐 Failed Login Detector',
+                pseudo: `FUNCTION detectFailedLogin(clientId, request):
+    IF request.path != "/login" THEN
+        RETURN not_detected()
+    END IF
+    
+    key = "failedlogin:" + clientId
+    failedCount = redis.get(key)
+    
+    IF failedCount > 5 THEN
+        RETURN detected(severity=80, "Multiple failed logins")
+    ELSE
+        RETURN not_detected()
+    END IF
+END FUNCTION`,
+                java: `// FailedLoginDetector.java
+@Component
+public class FailedLoginDetector implements Detector {
+    
+    @Override
+    public DetectionResult detect(SecurityContext context) {
+        String path = context.getRequest().getRequestURI();
+        if (!path.contains("/login")) {
+            return DetectionResult.notDetected();
+        }
+        
+        String clientId = context.getClientId();
+        String key = "failedlogin:" + clientId;
+        long failedCount = redisService.get(key);
+        
+        if (failedCount > threshold) { // threshold = 5
+            return DetectionResult.detected(
+                80,
+                "Failed login attempts: " + failedCount
+            );
+        }
+        
+        return DetectionResult.notDetected();
+    }
+}`,
+                explanation: 'Detects credential stuffing attacks. 5+ failed logins in 5 minutes → severity 80.'
+            },
+
+            
+            scan: {
+                title: '🔍 Endpoint Scan Detector',
+                pseudo: `FUNCTION detectEndpointScan(clientId):
+    key = "uniquepaths:" + clientId
+    uniquePathCount = redis.pfcount(key)  // HyperLogLog
+    
+    IF uniquePathCount > 20 THEN
+        RETURN detected(severity=70, "Scanning endpoints")
+    ELSE
+        RETURN not_detected()
+    END IF
+END FUNCTION`,
+                java: `// EndpointScanDetector.java
+@Component
+public class EndpointScanDetector implements Detector {
+    
+    @Override
+    public DetectionResult detect(SecurityContext context) {
+        String clientId = context.getClientId();
+        String path = context.getRequest().getRequestURI();
+        
+        String key = "uniquepaths:" + clientId;
+        redisService.pfadd(key, path); // HyperLogLog
+        long uniquePathCount = redisService.pfcount(key);
+        
+        if (uniquePathCount > threshold) { // threshold = 20
+            return DetectionResult.detected(
+                70,
+                "Endpoint scanning: " + uniquePathCount + " unique paths"
+            );
+        }
+        
+        return DetectionResult.notDetected();
+    }
+}`,
+                explanation: 'Detects vulnerability scanners. Accessing 20+ unique endpoints in 5 minutes = scanning behavior.'
+            },
+            
+            spam: {
+                title: '📧 Spam Detector',
+                pseudo: `FUNCTION detectSpam(clientId, method):
+    IF method == "POST" OR method == "DELETE" THEN
+        key = "spam:" + method + ":" + clientId
+        count = redis.increment(key, 1)
+        redis.expire(key, 60 seconds)
+        
+        threshold = (method == "POST") ? 30 : 20
+        
+        IF count > threshold THEN
+            RETURN detected(severity=60, "Spam detected")
+        END IF
+    END IF
+    
+    RETURN not_detected()
+END FUNCTION`,
+                java: `// SpamDetector.java
+@Component
+public class SpamDetector implements Detector {
+    
+    @Override
+    public DetectionResult detect(SecurityContext context) {
+        String method = context.getRequest().getMethod();
+        
+        if (method.equals("POST") || method.equals("DELETE")) {
+            String clientId = context.getClientId();
+            String key = "spam:" + method + ":" + clientId;
+            
+            long count = redisService.increment(key, 1);
+            redisService.expire(key, 60);
+            
+            int threshold = method.equals("POST") ? 30 : 20;
+            
+            if (count > threshold) {
+                return DetectionResult.detected(
+                    60,
+                    "Spam: " + count + " " + method + " requests"
+                );
+            }
+        }
+        
+        return DetectionResult.notDetected();
+    }
+}`,
+                explanation: 'Detects spam bots. 30+ POST or 20+ DELETE requests per minute = spam behavior.'
+            },
+
+            
+            errorrate: {
+                title: '❌ Error Rate Detector',
+                pseudo: `FUNCTION detectErrorRate(clientId, statusCode):
+    totalKey = "requests:" + clientId
+    errorKey = "errors:" + clientId
+    
+    redis.increment(totalKey, 1)
+    
+    IF statusCode >= 400 THEN
+        redis.increment(errorKey, 1)
+    END IF
+    
+    totalRequests = redis.get(totalKey)
+    errorRequests = redis.get(errorKey)
+    errorRate = (errorRequests / totalRequests) * 100
+    
+    IF errorRate > 50% THEN
+        RETURN detected(severity=50, "High error rate")
+    END IF
+    
+    RETURN not_detected()
+END FUNCTION`,
+                java: `// ErrorRateDetector.java
+@Component
+public class ErrorRateDetector implements Detector {
+    
+    @Override
+    public DetectionResult detect(SecurityContext context) {
+        String clientId = context.getClientId();
+        int statusCode = context.getResponse().getStatus();
+        
+        String totalKey = "requests:" + clientId;
+        String errorKey = "errors:" + clientId;
+        
+        redisService.increment(totalKey, 1);
+        
+        if (statusCode >= 400) {
+            redisService.increment(errorKey, 1);
+        }
+        
+        long total = redisService.get(totalKey);
+        long errors = redisService.get(errorKey);
+        double errorRate = (errors * 100.0) / total;
+        
+        if (errorRate > thresholdPercent) { // 50%
+            return DetectionResult.detected(
+                50,
+                "Error rate: " + errorRate + "%"
+            );
+        }
+        
+        return DetectionResult.notDetected();
+    }
+}`,
+                explanation: 'Detects clients causing many errors. 50%+ error rate = problematic client or attack attempt.'
+            },
+            
+            anomaly: {
+                title: '📊 Anomaly Detector',
+                pseudo: `FUNCTION detectAnomaly(clientId, currentBehavior):
+    baseline = getBaselineFromDatabase(clientId)
+    
+    IF baseline does not exist THEN
+        RETURN not_detected()  // Not enough data
+    END IF
+    
+    mean = baseline.averageRequestRate
+    stdDev = baseline.standardDeviation
+    
+    zScore = (currentBehavior - mean) / stdDev
+    
+    IF abs(zScore) > 3.0 THEN
+        RETURN detected(severity=70, "Anomalous behavior")
+    END IF
+    
+    RETURN not_detected()
+END FUNCTION
+
+Example: Normal=10 req/min, Current=50 req/min
+    zScore = (50-10)/2 = 20 → ANOMALY!`,
+                java: `// AnomalyDetector.java
+@Component
+public class AnomalyDetector implements Detector {
+    
+    @Override
+    public DetectionResult detect(SecurityContext context) {
+        String clientId = context.getClientId();
+        
+        ClientBaseline baseline = baselineRepository
+            .findByClientId(clientId);
+        
+        if (baseline == null) {
+            return DetectionResult.notDetected();
+        }
+        
+        double mean = baseline.getMeanRequestRate();
+        double stdDev = baseline.getStdDevRequestRate();
+        double currentRate = getCurrentRequestRate(clientId);
+        
+        double zScore = (currentRate - mean) / stdDev;
+        
+        if (Math.abs(zScore) > zScoreThreshold) { // 3.0
+            return DetectionResult.detected(
+                70,
+                "Anomaly: Z-score=" + zScore
+            );
+        }
+        
+        return DetectionResult.notDetected();
+    }
+}`,
+                explanation: 'Statistical anomaly detection using Z-score. Detects unusual patterns that rules cannot catch. Z-score > 3 = very unusual (0.3% probability).'
+            },
+
+            
+            scoring: {
+                title: '5️⃣ ThreatScoringService',
+                pseudo: `FUNCTION calculateScore(clientId, detectionResults):
+    currentScore = 0
+    
+    // Sum weighted contributions
+    FOR EACH result IN detectionResults DO
+        IF result.detected THEN
+            weight = getWeight(result.detectorType)
+            contribution = result.severity × weight
+            currentScore += contribution
+        END IF
+    END FOR
+    
+    // Apply time decay to previous score
+    oldScore = getPreviousScore(clientId)
+    timeElapsed = now - oldScore.timestamp
+    decayedScore = oldScore × e^(-0.0001 × timeElapsed)
+    
+    finalScore = MIN(100, currentScore + decayedScore)
+    RETURN finalScore
+END FUNCTION
+
+Weights:
+    Honeypot: 1.0, FailedLogin: 0.8, Scan: 0.7
+    RateLimit: 0.6, Spam: 0.6, ErrorRate: 0.5, Anomaly: 0.7
+
+Example:
+    RateLimit(60) × 0.6 = 36
+    FailedLogin(80) × 0.8 = 64
+    Total = 100 → BLOCK!`,
+                java: `// ThreatScoringService.java
+@Service
+public class ThreatScoringService {
+    
+    public ThreatScore calculateScore(String clientId, 
+                                     List<DetectionResult> results) {
+        int totalScore = 0;
+        
+        // Sum weighted contributions
+        for (DetectionResult result : results) {
+            if (result.isDetected()) {
+                double weight = getWeight(result.getDetectorType());
+                int contribution = (int)(result.getSeverity() * weight);
+                totalScore += contribution;
+            }
+        }
+        
+        // Apply decay to previous score
+        ThreatScore oldScore = getPreviousScore(clientId);
+        double timeElapsed = Duration.between(
+            oldScore.getTimestamp(), 
+            Instant.now()
+        ).getSeconds();
+        
+        double decayedOldScore = oldScore.getCurrentScore() 
+            * Math.exp(-lambda * timeElapsed);
+        
+        int finalScore = Math.min(100, totalScore + (int)decayedOldScore);
+        
+        // Store in Redis
+        storeScore(clientId, finalScore);
+        
+        return new ThreatScore(clientId, finalScore, Instant.now());
+    }
+}`,
+                explanation: 'Weighted scoring allows tuning detector importance. Time decay gives clients a "second chance". Scores persist in Redis with TTL.'
+            },
+
+            
+            decision: {
+                title: '6️⃣ DecisionEngine',
+                pseudo: `FUNCTION makeDecision(clientId, threatScore):
+    score = threatScore.value
+    
+    IF score >= 80 THEN
+        // Calculate TTL based on severity
+        IF score >= 95 THEN ttl = 24 hours
+        ELSE IF score >= 85 THEN ttl = 4 hours
+        ELSE ttl = 1 hour
+        
+        blocklistService.block(clientId, score, ttl)
+        RETURN BLOCK
+        
+    ELSE IF score >= 60 THEN
+        RETURN WARN
+        
+    ELSE
+        RETURN ALLOW
+    END IF
+END FUNCTION
+
+Thresholds:
+    Score 0-59:  ALLOW (Low risk)
+    Score 60-79: WARN (Medium risk)
+    Score 80-100: BLOCK (High risk)`,
+                java: `// DecisionEngine.java
+@Service
+public class DecisionEngine {
+    
+    public Decision makeDecision(SecurityContext context, 
+                                ThreatScore threatScore) {
+        int score = threatScore.getCurrentScore();
+        String clientId = context.getClientId();
+        
+        if (score >= blockThreshold) { // 80
+            String reason = "High threat score: " + score;
+            
+            // Calculate TTL based on score
+            int ttl = calculateTtl(score);
+            blocklistService.blockWithScore(clientId, score, reason);
+            
+            return Decision.block(reason);
+            
+        } else if (score >= warnThreshold) { // 60
+            return Decision.warn("Elevated threat: " + score);
+            
+        } else {
+            return Decision.allow();
+        }
+    }
+    
+    private int calculateTtl(int score) {
+        if (score >= 95) return 86400;  // 24 hours
+        if (score >= 85) return 14400;  // 4 hours
+        if (score >= 80) return 3600;   // 1 hour
+        return 900;                     // 15 minutes
+    }
+}`,
+                explanation: 'Threshold-based decisions. Higher scores = longer blocks. Automatic expiration prevents permanent bans.'
+            },
+
+            
+            block: {
+                title: '🚫 BLOCK Decision',
+                pseudo: `FUNCTION handleBlock(clientId, score, reason):
+    // Add to Redis blocklist
+    expirationTime = currentTime + calculateTTL(score)
+    entry = clientId + ":" + reason + ":" + score
+    
+    redis.zadd("blocklist", expirationTime, entry)
+    
+    // Return 403 response
+    response.status = 403
+    response.body = {
+        "error": "Forbidden",
+        "message": reason,
+        "clientId": clientId
+    }
+    
+    // Publish event
+    publishEvent(clientId, score, "BLOCK")
+END FUNCTION`,
+                java: `// SecurityGatewayFilter.java
+private void handleBlockedRequest(HttpServletRequest request,
+                                  HttpServletResponse response,
+                                  String clientId,
+                                  String reason) {
+    response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+    response.setContentType("application/json");
+    
+    String json = String.format(
+        "{\\"error\\":\\"Forbidden\\",\\"message\\":\\"%s\\",\\"clientId\\":\\"%s\\"}",
+        reason, clientId
+    );
+    
+    response.getWriter().write(json);
+    response.getWriter().flush();
+    
+    // Publish security event
+    publishSecurityEvent(clientId, threatScore, "BLOCK");
+}`,
+                explanation: 'Client is added to Redis blocklist with TTL. Returns 403 Forbidden. Event published to RabbitMQ for analytics.'
+            },
+            
+            warn: {
+                title: '⚠️ WARN Decision',
+                pseudo: `FUNCTION handleWarn(clientId, score):
+    // Add warning headers
+    response.addHeader("X-Threat-Score", score)
+    response.addHeader("X-Security-Warning", "Elevated threat level")
+    
+    // Publish event
+    publishEvent(clientId, score, "WARN")
+    
+    // Continue processing request
+    continueFilterChain()
+END FUNCTION`,
+                java: `// SecurityGatewayFilter.java
+case WARN:
+    securityLogger.logWarn(clientId, decision, threatScore);
+    
+    // Add warning headers
+    response.addHeader("X-Threat-Score", 
+        String.valueOf(threatScore.getCurrentScore()));
+    response.addHeader("X-Security-Warning", 
+        "Elevated threat level");
+    
+    // Publish event
+    publishSecurityEvent(clientId, threatScore, decision, "DETECTION");
+    
+    // Continue to next filter
+    break;`,
+                explanation: 'Request is allowed but monitored. Warning headers added. Event published for tracking. Useful for gradual enforcement.'
+            },
+            
+            allow: {
+                title: '✅ ALLOW Decision',
+                pseudo: `FUNCTION handleAllow(clientId, score):
+    // Log the decision
+    log("Client allowed: " + clientId + ", score: " + score)
+    
+    // Add informational headers if score > 0
+    IF score > 0 THEN
+        response.addHeader("X-Threat-Score", score)
+    END IF
+    
+    // Continue processing request
+    continueFilterChain()
+END FUNCTION`,
+                java: `// SecurityGatewayFilter.java
+case ALLOW:
+    securityLogger.logAllow(clientId, threatScore);
+    
+    // Add informational headers if score > 0
+    if (threatScore.getCurrentScore() > 0) {
+        response.addHeader("X-Threat-Score", 
+            String.valueOf(threatScore.getCurrentScore()));
+    }
+    
+    // Continue to next filter
+    break;`,
+                explanation: 'Request is allowed to proceed. Low threat score. Normal behavior. May still add informational headers.'
+            },
+
+            
+            events: {
+                title: '7️⃣ EventPublisher (@Async)',
+                pseudo: `FUNCTION publishEvent(event):
+    // Run in background thread (non-blocking)
+    runAsynchronously:
+        TRY
+            // Send to RabbitMQ
+            rabbitMQ.send("security.events", event)
+            log("Event published: " + event.id)
+            
+        CATCH error
+            // Fallback: write to log file
+            writeToFile("security-events-fallback.log", event)
+            log("RabbitMQ failed, wrote to fallback log")
+        END TRY
+    END runAsynchronously
+END FUNCTION`,
+                java: `// EventPublisher.java
+@Service
+public class EventPublisher {
+    
+    @Async
+    public CompletableFuture<Void> publishAsync(SecurityEvent event) {
+        return CompletableFuture.runAsync(() -> {
+            try {
+                rabbitTemplate.convertAndSend(
+                    RabbitMQConfig.EXCHANGE_NAME,
+                    determineRoutingKey(event.getEventType()),
+                    event
+                );
+                
+                logger.debug("Published event: {}", event.getEventId());
+                
+            } catch (Exception e) {
+                // Fail-open: log error and write to fallback
+                metricsService.recordRabbitMqError();
+                
+                if (fallbackToFileEnabled) {
+                    writeFallbackLog(event, e);
+                }
+            }
+        });
+    }
+}`,
+                explanation: 'Asynchronous = doesn\'t slow down request processing. Fail-open design = if RabbitMQ is down, write to log file. Non-blocking event streaming.'
+            },
+            
+            rabbitmq: {
+                title: '8️⃣ RabbitMQ',
+                pseudo: `RABBITMQ CONFIGURATION:
+    Exchange: "security.exchange"
+    Type: Topic
+    
+    Queues:
+        - security.events.queue
+    
+    Routing Keys:
+        - security.block (high priority)
+        - security.anomaly (medium priority)
+        - security.detection (normal priority)
+    
+    Message Format:
+        {
+            "eventId": "uuid",
+            "eventType": "BLOCK",
+            "clientId": "ip:192.168.1.100",
+            "threatScore": 85,
+            "timestamp": "2025-12-09T10:30:45Z",
+            "detectorResults": {...}
+        }`,
+                java: `// RabbitMQConfig.java
+@Configuration
+public class RabbitMQConfig {
+    
+    public static final String EXCHANGE_NAME = "security.exchange";
+    public static final String QUEUE_NAME = "security.events.queue";
+    public static final String ROUTING_KEY_BLOCK = "security.block";
+    public static final String ROUTING_KEY_ANOMALY = "security.anomaly";
+    public static final String ROUTING_KEY_DETECTION = "security.detection";
+    
+    @Bean
+    public TopicExchange securityExchange() {
+        return new TopicExchange(EXCHANGE_NAME);
+    }
+    
+    @Bean
+    public Queue securityEventsQueue() {
+        return new Queue(QUEUE_NAME, true); // durable
+    }
+    
+    @Bean
+    public Binding binding() {
+        return BindingBuilder
+            .bind(securityEventsQueue())
+            .to(securityExchange())
+            .with("security.#");
+    }
+}`,
+                explanation: 'Message broker for event streaming. Decouples gateway from analytics. Topic exchange allows routing by priority. Durable queue survives restarts.'
+            },
+
+            
+            consumer: {
+                title: '9️⃣ EventListener (Analytics Consumer)',
+                pseudo: `FUNCTION handleEvent(event):
+    // This runs in separate application
+    
+    // Step 1: Check for duplicates
+    IF eventAlreadyProcessed(event.id) THEN
+        RETURN  // Idempotency
+    END IF
+    
+    // Step 2: Save to database
+    saveToPostgreSQL(event)
+    
+    // Step 3: Check for anomalies
+    IF isAnomalousBehavior(event) THEN
+        sendAlert("Anomaly detected: " + event.clientId)
+    END IF
+    
+    // Step 4: Update baseline statistics
+    updateBaseline(event.clientId, event.requestRate)
+END FUNCTION`,
+                java: `// EventListener.java (Analytics Consumer)
+@Component
+public class EventListener {
+    
+    @RabbitListener(queues = "security.events.queue")
+    public void handleEvent(SecurityEvent event) {
+        try {
+            // Check for duplicates (idempotency)
+            if (eventRepository.existsByEventId(event.getEventId())) {
+                logger.debug("Duplicate event: {}", event.getEventId());
+                return;
+            }
+            
+            // Save to database
+            SecurityEventEntity entity = new SecurityEventEntity(event);
+            eventRepository.save(entity);
+            
+            // Check for anomalies
+            if (anomalyAnalyzer.isAnomaly(event)) {
+                notificationService.sendAlert(
+                    "Anomaly detected for: " + event.getClientId()
+                );
+            }
+            
+            // Update baseline
+            baselineUpdater.updateBaseline(event);
+            
+        } catch (Exception e) {
+            logger.error("Failed to process event", e);
+        }
+    }
+}`,
+                explanation: 'Separate application consumes events. Batch processing for efficiency. Duplicate detection ensures idempotency. Updates ML baseline for anomaly detection.'
+            },
+            
+            database: {
+                title: '🔟 PostgreSQL',
+                pseudo: `DATABASE SCHEMA:
+
+TABLE security_events (
+    id BIGSERIAL PRIMARY KEY,
+    event_id VARCHAR(255) UNIQUE,
+    event_type VARCHAR(50),
+    client_id VARCHAR(255),
+    timestamp TIMESTAMP,
+    threat_score INTEGER,
+    request_method VARCHAR(10),
+    request_path VARCHAR(500),
+    request_ip VARCHAR(50),
+    user_agent TEXT,
+    detector_results JSONB,
+    decision VARCHAR(20),
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+INDEXES:
+    - client_id (for client history)
+    - timestamp (for time-based queries)
+    - threat_score (for analysis)
+    - event_type (for filtering)
+
+QUERIES:
+    - Find all blocks for a client
+    - Analyze attack patterns over time
+    - Generate compliance reports
+    - Train ML models`,
+                java: `// SecurityEventEntity.java
+@Entity
+@Table(name = "security_events")
+public class SecurityEventEntity {
+    
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    
+    @Column(unique = true, nullable = false)
+    private String eventId;
+    
+    private String eventType;
+    private String clientId;
+    private Instant timestamp;
+    private Integer threatScore;
+    private String requestMethod;
+    private String requestPath;
+    private String requestIp;
+    
+    @Column(columnDefinition = "TEXT")
+    private String userAgent;
+    
+    @Column(columnDefinition = "JSONB")
+    private String detectorResults;
+    
+    private String decision;
+    
+    @Column(updatable = false)
+    private Instant createdAt;
+}
+
+// EventRepository.java
+public interface EventRepository extends JpaRepository<SecurityEventEntity, Long> {
+    List<SecurityEventEntity> findByClientId(String clientId);
+    List<SecurityEventEntity> findByEventType(String eventType);
+    boolean existsByEventId(String eventId);
+}`,
+                explanation: 'Historical data for forensics and compliance. JSONB for flexible detector results. Indexed for fast queries. Used for ML training and reporting.'
+            }
+        };
+        
+        function showCode(component) {
+            // Remove active class from all nodes
+            document.querySelectorAll('.node, .detector-node, .decision-node').forEach(n => {
+                n.classList.remove('active');
+            });
+            
+            // Add active class to clicked node
+            event.target.closest('.node, .detector-node, .decision-node').classList.add('active');
+            
+            // Get code data
+            const data = codeData[component];
+            
+            if (!data) {
+                document.getElementById('codeSection').innerHTML = `
+                    <div class="code-title">Component: ${component}</div>
+                    <div class="explanation">Code snippet coming soon...</div>
+                `;
+                return;
+            }
+            
+            // Build HTML
+            const html = `
+                <div class="code-title">${data.title}</div>
+                
+                <div class="code-subtitle">Pseudo Code:</div>
+                <pre>${data.pseudo}</pre>
+                
+                <div class="code-subtitle">Java Implementation:</div>
+                <pre>${data.java}</pre>
+                
+                <div class="explanation">
+                    <strong>💡 Why This Matters:</strong> ${data.explanation}
+                </div>
+            `;
+            
+            // Update code section
+            document.getElementById('codeSection').innerHTML = html;
+        }
+        
+        // Show first component by default
+        window.onload = () => {
+            document.getElementById('codeSection').innerHTML = `
+                <div class="code-title">👈 Click on any component to see its code</div>
+                <div class="explanation">
+                    <strong>💡 Start Here:</strong><br><br>
+                    1. Click "📥 Incoming API Request" at the top<br>
+                    2. Follow the flow downward<br>
+                    3. Click on detectors in the grid<br>
+                    4. Explore decision nodes (BLOCK/WARN/ALLOW)<br>
+                    5. See the complete analytics pipeline<br><br>
+                    <strong>Features:</strong><br>
+                    • Purple boxes = Main components<br>
+                    • Green boxes = Detectors<br>
+                    • Red/Yellow/Green = Decisions<br>
+                    • Badges show @Order, @Async, Redis, Parallel
+                </div>
+            `;
+        };
+    </script>
+</body>
+</html>
